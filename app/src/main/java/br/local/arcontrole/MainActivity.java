@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -24,10 +25,12 @@ import java.util.Locale;
 
 import br.local.arcontrole.ir.AcProtocol;
 import br.local.arcontrole.ir.AcState;
+import br.local.arcontrole.web.WebService;
 
 public class MainActivity extends Activity {
     private static final int MENU_PROTOCOL = 1;
     private static final int MENU_BATTERY = 2;
+    private static final int MENU_WEB = 3;
 
     private AcState state;
     private AcProtocol protocol;
@@ -97,9 +100,26 @@ public class MainActivity extends Activity {
         state = Prefs.state(this);
         protocol = Prefs.protocol(this);
         Scheduler.rescheduleAll(this);
+        if (Prefs.webEnabled(this) && !WebService.isRunning()) WebService.start(this);
         refreshUi();
         checkWarnings();
+        Prefs.register(this, prefsListener);
     }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Prefs.unregister(this, prefsListener);
+    }
+
+    /** Atualiza a tela quando um comando chega pela interface web. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener prefsListener = (sp, key) -> {
+        runOnUiThread(() -> {
+            state = Prefs.state(this);
+            protocol = Prefs.protocol(this);
+            refreshUi();
+        });
+    };
 
     private void checkWarnings() {
         if (!IrSender.hasEmitter(this)) {
@@ -242,7 +262,8 @@ public class MainActivity extends Activity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(0, MENU_PROTOCOL, 0, "Protocolo / testar");
-        menu.add(0, MENU_BATTERY, 1, "Ajustes de bateria do app");
+        menu.add(0, MENU_WEB, 1, "Acesso remoto (web)");
+        menu.add(0, MENU_BATTERY, 2, "Ajustes de bateria do app");
         return true;
     }
 
@@ -250,6 +271,9 @@ public class MainActivity extends Activity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == MENU_PROTOCOL) {
             showProtocolDialog();
+            return true;
+        } else if (item.getItemId() == MENU_WEB) {
+            startActivity(new Intent(this, WebActivity.class));
             return true;
         } else if (item.getItemId() == MENU_BATTERY) {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

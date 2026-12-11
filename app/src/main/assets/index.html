@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F6FB2">
+<title>Ar Controle</title>
+<style>
+  :root {
+    --bg: #F4F7FA; --card: #FFFFFF; --text: #1B2733; --muted: #5F6E7C; --line: #DDE3E9;
+    --primary: #1F6FB2; --on: #2E8B57; --off: #C0392B; --chip: #E3EBF3; --warn: #FFF3CD; --warn-text: #7A5B00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11171D; --card: #1A232C; --text: #E6EDF3; --muted: #93A1AE; --line: #2A3540;
+      --chip: #24303B; --warn: #3A3115; --warn-text: #F2D785; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .status { color: var(--muted); font-size: 14px; text-align: center; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
+  .dot.on { background: var(--on); }
+  .temp-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 14px; }
+  .temp { font-size: 64px; font-weight: 300; min-width: 140px; text-align: center; font-variant-numeric: tabular-nums; }
+  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; color: var(--text); background: var(--chip); padding: 12px 14px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .round { width: 60px; height: 60px; border-radius: 50%; font-size: 28px; padding: 0; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .big { font-size: 18px; padding: 16px; color: #fff; font-weight: 600; }
+  .btn-on { background: var(--on); } .btn-off { background: var(--off); }
+  .primary { background: var(--primary); color: #fff; }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  select, input[type=time], input[type=number] { width: 100%; font: inherit; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .switch { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .switch input { width: 22px; height: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 8px 12px; font-size: 14px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .sched { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .sched:first-child { border-top: 0; }
+  .sched .info { flex: 1; min-width: 0; }
+  .sched .time { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .sched.disabled .info { opacity: .5; }
+  .sched button { padding: 8px 10px; font-size: 14px; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days label { display: flex; flex-direction: column; align-items: center; font-size: 13px; color: var(--muted); gap: 2px; }
+  .warn { background: var(--warn); color: var(--warn-text); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; display: none; }
+  dialog { border: 0; border-radius: 16px; padding: 18px; width: min(460px, 94vw); background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1B2733; color: #fff;
+    padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>❄️ Ar Controle</h1>
+  <div id="warn" class="warn"></div>
+
+  <section class="card" aria-label="Controle">
+    <div class="status" id="status">Carregando…</div>
+    <div class="temp-row">
+      <button class="round" id="tDown" aria-label="Diminuir temperatura">−</button>
+      <div class="temp" id="temp">--°</div>
+      <button class="round" id="tUp" aria-label="Aumentar temperatura">+</button>
+    </div>
+    <div class="row">
+      <button class="big btn-on" id="on">Ligar</button>
+      <button class="big btn-off" id="off">Desligar</button>
+    </div>
+    <div class="row">
+      <div><label class="field" for="mode">Modo</label><select id="mode"></select></div>
+      <div><label class="field" for="fan">Ventilador</label><select id="fan"></select></div>
+    </div>
+    <label class="switch"><span>Swing (aletas oscilando)</span><input type="checkbox" id="swing"></label>
+  </section>
+
+  <section class="card" aria-label="Timer">
+    <h2>Desligar daqui a…</h2>
+    <div class="chips" id="timerChips"></div>
+    <p class="muted" id="timerInfo"></p>
+  </section>
+
+  <section class="card" aria-label="Agendamentos">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h2 style="margin:0">Agendamentos</h2>
+      <button class="primary" id="add">+ Novo</button>
+    </div>
+    <p class="muted" id="next"></p>
+    <div id="list"></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 id="dlgTitle">Novo agendamento</h2>
+    <label class="field" for="fTime">Horário</label>
+    <input type="time" id="fTime" required>
+    <label class="field">Repetir (nenhum dia = só uma vez)</label>
+    <div class="days" id="fDays"></div>
+    <label class="field" for="fAction">Ação</label>
+    <select id="fAction"><option value="on">Ligar</option><option value="off">Desligar</option></select>
+    <div id="fOnOpts">
+      <div class="row">
+        <div><label class="field" for="fMode">Modo</label><select id="fMode"></select></div>
+        <div><label class="field" for="fFan">Ventilador</label><select id="fFan"></select></div>
+      </div>
+      <label class="field" for="fTemp">Temperatura (°C)</label>
+      <input type="number" id="fTemp" step="1">
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" id="fCancel">Cancelar</button>
+      <button type="submit" class="primary" id="fSave">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// URLs relativas: funciona também atrás de um proxy com prefixo (ex.: /ar/).
+const $ = (id) => document.getElementById(id);
+let S = null;          // último /api/status
+let editing = null;    // agendamento em edição
+let busy = false;
+const DAY_ORDER = [2, 3, 4, 5, 6, 7, 1]; // Seg..Dom (Calendar: 1=Dom)
+const DAY_NAMES = { 1: "D", 2: "S", 3: "T", 4: "Q", 5: "Q", 6: "S", 7: "S" };
+const TIMER_MIN = [15, 30, 60, 90, 120, 180, 240, 360, 480];
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+async function api(method, path, body) {
+  const opt = { method, headers: {} };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* corpo vazio */ }
+  if (!r.ok) throw new Error((data && data.erro) || ("Erro " + r.status));
+  return data;
+}
+
+function fmtTime(ms) {
+  return new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function fmtWhen(ms) {
+  return new Date(ms).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function fillSelect(sel, items, value) {
+  if (sel.options.length !== items.length) {
+    sel.innerHTML = "";
+    for (const it of items) sel.add(new Option(it.label, it.id));
+  }
+  sel.value = value;
+}
+
+function render() {
+  if (!S) return;
+  const st = S.state, pr = S.protocol;
+  $("status").innerHTML = "";
+  const dot = document.createElement("span"); dot.className = "dot" + (st.power ? " on" : "");
+  $("status").append(dot, (st.power ? "Ligado" : "Desligado") + " · protocolo " + pr.name);
+  $("temp").textContent = st.temp + "°";
+  $("tDown").disabled = st.temp <= pr.minTemp;
+  $("tUp").disabled = st.temp >= pr.maxTemp;
+  fillSelect($("mode"), S.modes, st.mode);
+  fillSelect($("fan"), S.fans, st.fan);
+  $("swing").checked = !!st.swing;
+  $("swing").disabled = !pr.supportsSwing;
+
+  const w = $("warn");
+  if (!S.irOk) { w.textContent = "O celular não encontrou o emissor infravermelho."; w.style.display = "block"; }
+  else w.style.display = "none";
+
+  // Timer
+  const chips = $("timerChips");
+  if (!chips.children.length) {
+    for (const m of TIMER_MIN) {
+      const b = document.createElement("button");
+      b.textContent = m < 60 ? m + " min" : (m % 60 ? Math.floor(m / 60) + "h" + (m % 60) : (m / 60) + " h");
+      b.onclick = () => setTimer(m);
+      chips.append(b);
+    }
+  }
+  const info = $("timerInfo");
+  info.innerHTML = "";
+  if (S.offTimerAt > 0) {
+    info.append("Desliga às " + fmtTime(S.offTimerAt) + ". ");
+    const c = document.createElement("button"); c.textContent = "Cancelar timer"; c.style.padding = "6px 10px";
+    c.onclick = () => setTimer(0);
+    info.append(c);
+  } else info.textContent = "Nenhum timer ativo.";
+
+  // Agendamentos
+  $("next").textContent = S.next.at > 0 ? "Próximo: " + S.next.what + " — " + fmtWhen(S.next.at) : "Nenhum agendamento ativo.";
+  const list = $("list"); list.innerHTML = "";
+  const items = [...S.schedules].sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  if (!items.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "Nenhum agendamento ainda."; list.append(p); }
+  for (const s of items) {
+    const row = document.createElement("div"); row.className = "sched" + (s.enabled ? "" : " disabled");
+    const info = document.createElement("div"); info.className = "info";
+    const t = document.createElement("div"); t.className = "time"; t.textContent = pad(s.hour) + ":" + pad(s.minute);
+    const d = document.createElement("div"); d.className = "muted"; d.textContent = s.daysText;
+    const a = document.createElement("div"); a.textContent = s.summary;
+    info.append(t, d, a);
+    const tg = document.createElement("input"); tg.type = "checkbox"; tg.checked = s.enabled;
+    tg.setAttribute("aria-label", "Ativo"); tg.style.width = "22px"; tg.style.height = "22px";
+    tg.onchange = () => saveSchedule(Object.assign({}, s, { enabled: tg.checked }));
+    const ed = document.createElement("button"); ed.textContent = "Editar"; ed.onclick = () => openEditor(s);
+    const del = document.createElement("button"); del.textContent = "Apagar";
+    del.onclick = () => { if (confirm("Apagar o agendamento das " + t.textContent + "?")) removeSchedule(s.id); };
+    row.append(info, tg, ed, del);
+    list.append(row);
+  }
+}
+
+async function refresh() {
+  if (busy) return;
+  try { S = await api("GET", "api/status"); render(); }
+  catch (e) { $("status").textContent = "Sem conexão com o app: " + e.message; }
+}
+
+async function send(changes) {
+  busy = true;
+  try { S = await api("POST", "api/state", changes); render(); }
+  catch (e) { toast(e.message); }
+  finally { busy = false; }
+}
+
+async function setTimer(minutes) {
+  try { S = await api("POST", "api/offtimer", { minutes }); render();
+    toast(minutes ? "Vai desligar às " + fmtTime(S.offTimerAt) : "Timer cancelado"); }
+  catch (e) { toast(e.message); }
+}
+
+async function saveSchedule(s) {
+  try { S = await api("POST", "api/schedules", s); render(); toast("Agendamento salvo"); }
+  catch (e) { toast(e.message); refresh(); }
+}
+
+async function removeSchedule(id) {
+  try { S = await api("DELETE", "api/schedules/" + id); render(); toast("Agendamento apagado"); }
+  catch (e) { toast(e.message); }
+}
+
+function openEditor(s) {
+  const st = S.state;
+  editing = s ? Object.assign({}, s) : { id: 0, enabled: true, hour: 7, minute: 0, days: 0, turnOn: true,
+    state: { mode: st.mode, temp: st.temp, fan: st.fan, swing: st.swing } };
+  $("dlgTitle").textContent = s ? "Editar agendamento" : "Novo agendamento";
+  $("fTime").value = pad(editing.hour) + ":" + pad(editing.minute);
+  const days = $("fDays"); days.innerHTML = "";
+  for (const d of DAY_ORDER) {
+    const l = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.day = d;
+    cb.checked = (editing.days & (1 << (d - 1))) !== 0;
+    l.append(DAY_NAMES[d], cb); days.append(l);
+  }
+  $("fAction").value = editing.turnOn ? "on" : "off";
+  fillSelect($("fMode"), S.modes, editing.state.mode);
+  fillSelect($("fFan"), S.fans, editing.state.fan);
+  $("fTemp").min = S.protocol.minTemp; $("fTemp").max = S.protocol.maxTemp; $("fTemp").value = editing.state.temp;
+  $("fOnOpts").style.display = editing.turnOn ? "" : "none";
+  $("dlg").showModal();
+}
+
+$("fAction").onchange = () => { $("fOnOpts").style.display = $("fAction").value === "on" ? "" : "none"; };
+$("fCancel").onclick = () => $("dlg").close();
+$("form").onsubmit = (ev) => {
+  ev.preventDefault();
+  const [h, m] = $("fTime").value.split(":").map(Number);
+  if (isNaN(h) || isNaN(m)) { toast("Escolha um horário"); return; }
+  let days = 0;
+  for (const cb of $("fDays").querySelectorAll("input")) if (cb.checked) days |= 1 << (Number(cb.dataset.day) - 1);
+  const temp = Math.max(S.protocol.minTemp, Math.min(S.protocol.maxTemp, Number($("fTemp").value) || S.state.temp));
+  const s = Object.assign({}, editing, { hour: h, minute: m, days, enabled: true, turnOn: $("fAction").value === "on",
+    state: Object.assign({}, editing.state, { mode: $("fMode").value, fan: $("fFan").value, temp }) });
+  $("dlg").close();
+  saveSchedule(s);
+};
+
+$("on").onclick = () => send({ power: true });
+$("off").onclick = () => send({ power: false });
+$("tUp").onclick = () => send({ temp: S.state.temp + 1 });
+$("tDown").onclick = () => send({ temp: S.state.temp - 1 });
+$("mode").onchange = () => send({ mode: $("mode").value });
+$("fan").onchange = () => send({ fan: $("fan").value });
+$("swing").onchange = () => send({ swing: $("swing").checked });
+$("add").onclick = () => openEditor(null);
+
+refresh();
+setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

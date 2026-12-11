@@ -105,4 +105,33 @@ public final class Prefs {
     public static void setOffTimerAt(Context c, long at) {
         sp(c).edit().putLong(K_OFF_TIMER, at).commit();
     }
+
+    // ---- Interface web ----
+    private static final String K_WEB_ENABLED = "web_enabled";
+    private static final String K_WEB_PORT = "web_port";
+
+    public static boolean webEnabled(Context c) {
+        return sp(c).getBoolean(K_WEB_ENABLED, false);
+    }
+
+    public static void setWebEnabled(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_WEB_ENABLED, on).commit();
+    }
+
+    public static int webPort(Context c) {
+        return sp(c).getInt(K_WEB_PORT, 8080);
+    }
+
+    public static void setWebPort(Context c, int port) {
+        sp(c).edit().putInt(K_WEB_PORT, port).commit();
+    }
+
+    /** Avisa quando algo muda (ex.: comando vindo da interface web) para a tela se atualizar. */
+    public static void register(Context c, SharedPreferences.OnSharedPreferenceChangeListener l) {
+        sp(c).registerOnSharedPreferenceChangeListener(l);
+    }
+
+    public static void unregister(Context c, SharedPreferences.OnSharedPreferenceChangeListener l) {
+        sp(c).unregisterOnSharedPreferenceChangeListener(l);
+    }
 }
