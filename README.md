@@ -10,10 +10,55 @@ pelo emissor infravermelho do celular (Redmi Note 10 Pro), com **agendamentos de
 - **Desligar daqui a…** (timer de 15 min a 8 h).
 - Notificação discreta toda vez que um agendamento dispara.
 - Agendamentos sobrevivem a reinício do celular e mudança de horário.
+- **Interface web** (opcional): página com o mesmo controle, timer e agendamentos, para abrir no navegador.
 
 > Importante: o infravermelho só alcança o ar se o **topo do celular estiver apontado para ele**.
 > Para os agendamentos funcionarem, deixe o celular parado nessa posição (ex.: num suporte, carregando).
 > Cada comando agendado é enviado 2 vezes; por isso o ar pode apitar duas vezes.
+
+## Interface web (acesso remoto)
+
+No app, abra o menu ⋮ → **Acesso remoto (web)** e ative a opção. O app mostra os endereços, por exemplo
+`http://192.168.0.50:8080`. Uma notificação fixa indica que o servidor está rodando.
+
+- Toque em **Permitir rodar sem restrição de bateria**, senão o MIUI pode derrubar o servidor com a tela apagada.
+- O servidor volta sozinho depois de reiniciar o celular.
+- Reserve um IP fixo para o celular no DHCP do roteador, para o endereço não mudar.
+- A página **não pede senha**: quem alcançar o endereço controla o ar. A senha e o HTTPS ficam no Caddy.
+- A página usa caminhos relativos, então funciona também num subcaminho do proxy (ex.: `/ar/`).
+
+API (JSON), caso queira integrar com outra coisa (ex.: Home Assistant):
+
+| Método | Caminho | Corpo |
+|---|---|---|
+| GET | `/api/status` | — |
+| POST | `/api/state` | `{"power":true,"mode":"COOL","temp":23,"fan":"AUTO","swing":false}` (campos opcionais) |
+| POST | `/api/offtimer` | `{"minutes":60}` (0 cancela) |
+| POST | `/api/schedules` | `{"id":0,"hour":7,"minute":30,"days":62,"turnOn":false,"enabled":true,"state":{...}}` |
+| DELETE | `/api/schedules/{id}` | — |
+
+Modos: `COOL`, `HEAT`, `DRY`, `FAN`, `AUTO`. Ventilador: `AUTO`, `LOW`, `MED`, `HIGH`.
+Dias: bits, com domingo = 1, segunda = 2, terça = 4, … sábado = 64 (seg a sex = 62; todos = 127; 0 = uma vez).
+
+### Exemplo de Caddyfile
+
+```
+ar.seudominio.com.br {
+    basic_auth {
+        # gere o hash com: caddy hash-password
+        admin $2a$14$COLE_AQUI_O_HASH
+    }
+    reverse_proxy ENDERECO_DO_CELULAR:8080
+}
+```
+
+Para um subcaminho no site existente: `handle_path /ar/* { reverse_proxy ENDERECO_DO_CELULAR:8080 }`
+(com `basic_auth` no mesmo bloco) e acesse `https://seudominio.com.br/ar/` **com a barra final**.
+
+**Atenção:** se o Caddy fica em outra rede (ex.: no trabalho) e alcança o celular por um redirecionamento de porta
+no roteador de casa, essa porta fica aberta para a internet inteira, **sem senha e sem HTTPS**, contornando o Caddy.
+Prefira ligar as duas pontas por uma VPN (Tailscale ou WireGuard) e apontar o `reverse_proxy` para o IP da VPN.
+Se usar o redirecionamento de porta, restrinja no roteador o acesso só ao IP público do Caddy.
 
 ## Protocolo
 

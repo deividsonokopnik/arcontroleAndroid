@@ -20,7 +20,7 @@ public final class IrSender {
     }
 
     /** Envia o estado com o protocolo escolhido. Retorna null se deu certo, ou a mensagem de erro. */
-    public static String send(Context c, AcProtocol protocol, AcState state) {
+    public static synchronized String send(Context c, AcProtocol protocol, AcState state) {
         ConsumerIrManager ir = (ConsumerIrManager) c.getSystemService(Context.CONSUMER_IR_SERVICE);
         if (ir == null || !ir.hasIrEmitter()) return "Este celular não tem emissor infravermelho.";
         IrPattern p = protocol.encode(state);
