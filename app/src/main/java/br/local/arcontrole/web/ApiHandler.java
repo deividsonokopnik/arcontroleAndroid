@@ -5,7 +5,11 @@ import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import br.local.arcontrole.IrSender;
 import br.local.arcontrole.Labels;
@@ -18,6 +22,7 @@ import br.local.arcontrole.ir.AcState;
 /**
  * Rotas da interface web:
  *   GET    /                      página de controle
+ *   GET    /manifest.webmanifest, /sw.js, /*.png   arquivos do app instalável (PWA)
  *   GET    /api/status            estado, protocolo, timer, agendamentos
  *   POST   /api/state             {power, mode, temp, fan, swing} (campos opcionais) → envia ao ar
  *   POST   /api/offtimer          {minutes}  (0 = cancelar)
@@ -25,6 +30,18 @@ import br.local.arcontrole.ir.AcState;
  *   DELETE /api/schedules/{id}
  */
 public final class ApiHandler implements WebServer.Handler {
+    /** Arquivos estáticos permitidos (caminho → tipo). Só o que está aqui é lido dos assets. */
+    private static final Map<String, String> STATIC = new HashMap<>();
+    static {
+        STATIC.put("/manifest.webmanifest", "application/manifest+json; charset=utf-8");
+        STATIC.put("/sw.js", "application/javascript; charset=utf-8");
+        STATIC.put("/icon-192.png", "image/png");
+        STATIC.put("/icon-512.png", "image/png");
+        STATIC.put("/icon-maskable-512.png", "image/png");
+        STATIC.put("/apple-touch-icon.png", "image/png");
+        STATIC.put("/favicon.png", "image/png");
+    }
+
     private final Context ctx;
     private final String page;
 
@@ -38,6 +55,12 @@ public final class ApiHandler implements WebServer.Handler {
         String p = r.path;
         if (p.equals("/") || p.equals("/index.html")) {
             return r.method.equals("GET") ? WebServer.Response.html(page) : notAllowed();
+        }
+        String type = STATIC.get(p);
+        if (type != null) {
+            if (!r.method.equals("GET")) return notAllowed();
+            byte[] data = readAsset(p.substring(1));
+            return data == null ? error(404, "não encontrado") : new WebServer.Response(200, type, data);
         }
         if (p.equals("/api/status")) {
             return r.method.equals("GET") ? WebServer.Response.json(200, status().toString()) : notAllowed();
@@ -66,6 +89,18 @@ public final class ApiHandler implements WebServer.Handler {
             return WebServer.Response.json(200, status().toString());
         }
         return error(404, "não encontrado");
+    }
+
+    private byte[] readAsset(String name) {
+        try (InputStream in = ctx.getAssets().open(name)) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            int n;
+            while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+            return buf.toByteArray();
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     private static String body(WebServer.Request r) {
