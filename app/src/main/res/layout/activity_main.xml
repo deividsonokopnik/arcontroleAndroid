@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/txtWarning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/warn_bg"
+            android:padding="12dp"
+            android:textColor="@color/warn_text"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTempDown"
+                style="@style/RoundButton"
+                android:text="−" />
+
+            <TextView
+                android:id="@+id/txtTemp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:minWidth="150dp"
+                android:gravity="center"
+                android:textColor="@color/text"
+                android:textSize="72sp" />
+
+            <Button
+                android:id="@+id/btnTempUp"
+                style="@style/RoundButton"
+                android:text="+" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnOn"
+                style="@style/BigButton"
+                android:layout_marginEnd="8dp"
+                android:backgroundTint="@color/on"
+                android:text="Ligar" />
+
+            <Button
+                android:id="@+id/btnOff"
+                style="@style/BigButton"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/off"
+                android:text="Desligar" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnMode"
+                style="@style/OptionButton"
+                android:layout_marginEnd="8dp" />
+
+            <Button
+                android:id="@+id/btnFan"
+                style="@style/OptionButton"
+                android:layout_marginStart="8dp" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/swSwing"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:padding="8dp"
+            android:text="Swing (aletas oscilando)"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/divider" />
+
+        <TextView
+            android:id="@+id/txtNext"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnSchedules"
+            style="@style/WideButton"
+            android:text="Agendamentos" />
+
+        <Button
+            android:id="@+id/btnOffTimer"
+            style="@style/WideButton"
+            android:layout_marginTop="8dp"
+            android:text="Desligar daqui a…" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Dica: mantenha o topo do celular apontado para o ar. Para os agendamentos funcionarem, deixe o celular parado nessa posição."
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F4F7FA</color>
+    <color name="text">#1B2733</color>
+    <color name="muted">#5F6E7C</color>
+    <color name="divider">#DDE3E9</color>
+    <color name="primary">#1F6FB2</color>
+    <color name="primary_dark">#16578C</color>
+    <color name="on">#2E8B57</color>
+    <color name="off">#C0392B</color>
+    <color name="option">#E3EBF3</color>
+    <color name="warn_bg">#FFF3CD</color>
+    <color name="warn_text">#7A5B00</color>
+    <color name="icon_bg">#1F6FB2</color>
+</resources>

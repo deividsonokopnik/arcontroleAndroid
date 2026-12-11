@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.local.arcontrole'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.local.arcontrole'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        // Chave fixa incluída no projeto: assim cada APK novo instala por cima do anterior
+        // (sem perder os agendamentos). Serve só para este app pessoal, fora da Play Store.
+        fixa {
+            storeFile file('arcontrole.keystore')
+            storePassword 'arcontrole'
+            keyAlias 'arcontrole'
+            keyPassword 'arcontrole'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixa
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixa
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
