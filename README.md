@@ -27,6 +27,18 @@ No app, abra o menu ⋮ → **Acesso remoto (web)** e ative a opção. O app mos
 - A página **não pede senha**: quem alcançar o endereço controla o ar. A senha e o HTTPS ficam no Caddy.
 - A página usa caminhos relativos, então funciona também num subcaminho do proxy (ex.: `/ar/`).
 
+### Instalar na tela inicial (app PWA)
+
+A página é um app instalável (PWA): abre em tela cheia, sem barra do navegador, com ícone próprio, aviso de
+"sem conexão" e atalhos de pressionar-e-segurar no ícone (**Ligar o ar** / **Desligar o ar**).
+
+1. No Chrome do Android, abra o endereço **HTTPS** do Caddy (ex.: `https://ar.seudominio.com.br`).
+2. Menu ⋮ → **Instalar app** (ou **Adicionar à tela inicial**).
+
+O Chrome só oferece a instalação completa em HTTPS (ou `localhost`). Pelo endereço `http://IP:8080` da rede local
+ele cria só um atalho na tela inicial, que funciona do mesmo jeito, mas abre com a barra do navegador.
+Se você mudar o endereço (ou o subcaminho), instale de novo.
+
 API (JSON), caso queira integrar com outra coisa (ex.: Home Assistant):
 
 | Método | Caminho | Corpo |
@@ -44,7 +56,10 @@ Dias: bits, com domingo = 1, segunda = 2, terça = 4, … sábado = 64 (seg a se
 
 ```
 ar.seudominio.com.br {
-    basic_auth {
+    # Arquivos do app instalável ficam fora da senha: o Chrome os busca sem credenciais
+    # e, com 401, não oferece "Instalar app". Não têm nada sensível.
+    @protegido not path /manifest.webmanifest /sw.js /favicon.png /icon-192.png /icon-512.png /icon-maskable-512.png /apple-touch-icon.png
+    basic_auth @protegido {
         # gere o hash com: caddy hash-password
         admin $2a$14$COLE_AQUI_O_HASH
     }
@@ -52,8 +67,9 @@ ar.seudominio.com.br {
 }
 ```
 
-Para um subcaminho no site existente: `handle_path /ar/* { reverse_proxy ENDERECO_DO_CELULAR:8080 }`
-(com `basic_auth` no mesmo bloco) e acesse `https://seudominio.com.br/ar/` **com a barra final**.
+Para um subcaminho no site existente: `handle_path /ar/* { ... }` com o mesmo conteúdo acima dentro do bloco
+(o `handle_path` tira o `/ar` antes de comparar os caminhos) e acesse `https://seudominio.com.br/ar/`
+**com a barra final**.
 
 **Atenção:** se o Caddy fica em outra rede (ex.: no trabalho) e alcança o celular por um redirecionamento de porta
 no roteador de casa, essa porta fica aberta para a internet inteira, **sem senha e sem HTTPS**, contornando o Caddy.

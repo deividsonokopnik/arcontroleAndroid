@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1F6FB2">
+<meta name="theme-color" content="#1F6FB2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11171D" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ar Controle">
+<meta name="application-name" content="Ar Controle">
+<!-- use-credentials: o manifesto é buscado com o login do Caddy, se houver -->
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Ar Controle</title>
 <style>
   :root {
@@ -14,10 +23,15 @@
     :root { --bg: #11171D; --card: #1A232C; --text: #E6EDF3; --muted: #93A1AE; --line: #2A3540;
       --chip: #24303B; --warn: #3A3115; --warn-text: #F2D785; }
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { overscroll-behavior-y: contain; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  main { max-width: 520px; margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+             calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  /* Quando aberto como app (tela inicial), o título já aparece na barra do sistema. */
+  @media (display-mode: standalone) { h1 { display: none; } }
   h1 { font-size: 20px; margin: 4px 0 12px; display: flex; align-items: center; gap: 8px; }
   h2 { font-size: 16px; margin: 0 0 10px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
@@ -26,7 +40,11 @@
   .dot.on { background: var(--on); }
   .temp-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 14px; }
   .temp { font-size: 64px; font-weight: 300; min-width: 140px; text-align: center; font-variant-numeric: tabular-nums; }
-  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; color: var(--text); background: var(--chip); padding: 12px 14px; }
+  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; color: var(--text); background: var(--chip); padding: 12px 14px;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .08s, filter .08s; }
+  button:active:not(:disabled) { transform: scale(.96); filter: brightness(.92); }
+  .temp, .status, h2 { user-select: none; -webkit-user-select: none; }
+  .offline { background: var(--warn); color: var(--warn-text); text-align: center; border-radius: 10px; padding: 8px; margin-bottom: 12px; display: none; }
   button:disabled { opacity: .5; cursor: default; }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
   .round { width: 60px; height: 60px; border-radius: 50%; font-size: 28px; padding: 0; }
@@ -62,6 +80,7 @@
 <body>
 <main>
   <h1>❄️ Ar Controle</h1>
+  <div id="offline" class="offline" role="status">Sem conexão com o celular do ar. Tentando de novo…</div>
   <div id="warn" class="warn"></div>
 
   <section class="card" aria-label="Controle">
@@ -226,13 +245,18 @@ function render() {
   }
 }
 
+function online(ok) { $("offline").style.display = ok ? "none" : "block"; }
+
 async function refresh() {
   if (busy) return;
-  try { S = await api("GET", "api/status"); render(); }
-  catch (e) { $("status").textContent = "Sem conexão com o app: " + e.message; }
+  try { S = await api("GET", "api/status"); render(); online(true); }
+  catch (e) { online(false); if (!S) $("status").textContent = "Sem conexão: " + e.message; }
 }
 
+function buzz() { if (navigator.vibrate) navigator.vibrate(12); }
+
 async function send(changes) {
+  buzz();
   busy = true;
   try { S = await api("POST", "api/state", changes); render(); }
   catch (e) { toast(e.message); }
@@ -300,9 +324,26 @@ $("fan").onchange = () => send({ fan: $("fan").value });
 $("swing").onchange = () => send({ swing: $("swing").checked });
 $("add").onclick = () => openEditor(null);
 
-refresh();
+// Atalhos do ícone (toque longo no ícone do app): ?acao=ligar / ?acao=desligar
+async function start() {
+  await refresh();
+  const acao = new URLSearchParams(location.search).get("acao");
+  if (acao) {
+    history.replaceState(null, "", location.pathname);
+    if (S && (acao === "ligar" || acao === "desligar")) {
+      await send({ power: acao === "ligar" });
+      toast(acao === "ligar" ? "Ar ligado" : "Ar desligado");
+    }
+  }
+}
+start();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 setInterval(() => { if (!document.hidden && !$("dlg").open) refresh(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("online", refresh);
 </script>
 </body>
 </html>
